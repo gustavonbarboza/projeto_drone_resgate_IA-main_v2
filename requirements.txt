@@ -1,0 +1,9 @@
+# Versoes testadas em Python 3.9 (macOS, Apple M1). Nenhuma biblioteca proibida (LangChain, LlamaIndex, Haystack)
+# e nenhuma API de nuvem: os modelos de linguagem rodam no Ollama local, chamado por HTTP com a biblioteca padrao.
+numpy>=1.26,<3
+pandas>=2.0
+matplotlib>=3.8
+scikit-learn>=1.4
+sentence-transformers>=3.0
+# Para abrir o notebook de experimentos:
+jupyter

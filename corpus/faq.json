@@ -1,0 +1,127 @@
+[
+  {
+    "id": "d01",
+    "titulo": "O que é o sistema de resgate com drone",
+    "texto": "O sistema de resgate com drone simula uma missão em área alagada: o drone parte de uma base, planeja uma rota até a vítima e leva uma boia de salvamento. O planejador de rotas representa a região como uma grade de células e usa algoritmos de busca (BFS, UCS e A*) para encontrar o caminho. O drone apoia a equipe em solo, mas não substitui os bombeiros nem os barcos de resgate."
+  },
+  {
+    "id": "d02",
+    "titulo": "Como ler o mapa em grade",
+    "texto": "O mapa é uma grade bidimensional em que cada célula tem um símbolo: B é a base de onde o drone parte, V é a vítima, A é asfalto, L é lama, R é água rasa e X é área bloqueada. Quando uma busca encontra solução, as células do caminho escolhido aparecem marcadas com asterisco (*). Cada posição é escrita como (linha, coluna), começando em (0, 0) no canto superior esquerdo."
+  },
+  {
+    "id": "d03",
+    "titulo": "Custo de cada tipo de terreno",
+    "texto": "Cada célula tem um custo de entrada que depende do terreno: asfalto custa 1, lama custa 4 e água rasa custa 7. A célula da vítima custa 1, como o asfalto. A área bloqueada (X) é intransitável e o drone nunca entra nela. O custo total de um caminho é a soma dos custos de entrada de todas as células percorridas, sem contar a base."
+  },
+  {
+    "id": "d04",
+    "titulo": "Movimentos permitidos ao drone",
+    "texto": "No planejador o drone se move uma célula por vez em quatro direções: para cima, para baixo, para a esquerda e para a direita. Movimentos na diagonal não são permitidos. Um vizinho só é gerado se estiver dentro dos limites do mapa e não for uma área bloqueada."
+  },
+  {
+    "id": "d05",
+    "titulo": "Busca em Largura (BFS)",
+    "texto": "A Busca em Largura (BFS) explora o mapa por camadas, usando uma fila: primeiro todas as células a um passo da base, depois as que estão a dois passos, e assim por diante. Ela garante o caminho com o menor número de passos, mas ignora o custo do terreno, por isso pode escolher atravessar água rasa mesmo existindo um desvio mais barato."
+  },
+  {
+    "id": "d06",
+    "titulo": "Busca de Custo Uniforme (UCS)",
+    "texto": "A Busca de Custo Uniforme (UCS) usa uma fila de prioridade ordenada pelo custo acumulado desde a base e sempre expande a célula mais barata primeiro. Ela garante o caminho de menor custo total, mesmo que esse caminho tenha mais passos. Entradas antigas da fila com custo desatualizado são descartadas."
+  },
+  {
+    "id": "d07",
+    "titulo": "Busca A* e sua heurística",
+    "texto": "O A* ordena a fronteira por f = g + h, em que g é o custo acumulado desde a base e h é uma estimativa do custo restante até a vítima. A heurística usada é a distância de Manhattan entre a célula e a vítima multiplicada pelo menor custo de terreno (1). Como ela nunca superestima o custo real, o A* encontra o caminho de menor custo expandindo menos nós que a UCS."
+  },
+  {
+    "id": "d08",
+    "titulo": "Por que BFS e UCS escolhem caminhos diferentes",
+    "texto": "Na instância 2 do planejador, a BFS encontra um caminho com 8 passos que atravessa água rasa e custa 50, enquanto a UCS e o A* encontram um caminho com 10 passos pelo asfalto que custa 10. A BFS prefere menos passos porque não olha o custo; a UCS aceita andar mais para gastar menos. Essa instância demonstra que menor número de passos não significa menor custo."
+  },
+  {
+    "id": "d09",
+    "titulo": "Quando não existe caminho até a vítima",
+    "texto": "Se uma faixa de áreas bloqueadas separa a base da vítima, como na instância 3 do planejador, os três algoritmos esgotam a fronteira e retornam caminho nenhum. Nesse caso o drone não deve decolar com essa rota: a equipe deve reposicionar a base para o outro lado do bloqueio, atualizar o mapa ou acionar um barco de resgate."
+  },
+  {
+    "id": "d10",
+    "titulo": "Métricas usadas para comparar os algoritmos",
+    "texto": "O planejador compara os algoritmos por cinco métricas: nós gerados (células descobertas), nós expandidos (células cujos vizinhos foram examinados), custo total do caminho, número de passos e tempo de execução em segundos. Menos nós expandidos indica uma busca mais focada, como acontece com o A* em relação à UCS."
+  },
+  {
+    "id": "d11",
+    "titulo": "Checklist antes da decolagem",
+    "texto": "Antes de decolar, o operador confere: bateria carregada e bem encaixada, hélices sem trincas, sinal de GPS estável, link de rádio com o controle, boia presa no suporte de soltura e área de decolagem livre de pessoas e fios. Se qualquer item falhar, a decolagem é adiada até a correção."
+  },
+  {
+    "id": "d12",
+    "titulo": "Bateria e reserva para o retorno",
+    "texto": "A regra operacional da equipe é iniciar o retorno à base quando a bateria chegar a 30 por cento, guardando reserva para vento contrário e para um pouso seguro. Nunca se decola com bateria abaixo de 90 por cento. Baterias inchadas ou molhadas devem ser descartadas em local apropriado e não podem ser usadas."
+  },
+  {
+    "id": "d13",
+    "titulo": "Vento, chuva e condições de voo",
+    "texto": "O drone não deve decolar com rajadas de vento acima do limite informado pelo fabricante nem durante chuva forte ou tempestade com raios. Com vento moderado, o operador reduz a altitude e a velocidade e acompanha o consumo de bateria, que aumenta com vento contrário. Na dúvida sobre o clima, a missão aérea é suspensa e a equipe em solo assume."
+  },
+  {
+    "id": "d14",
+    "titulo": "Perda de sinal e retorno automático",
+    "texto": "Se o drone perde o sinal de rádio com o controle por alguns segundos, ele ativa o retorno automático (return-to-home): sobe até a altitude de segurança e volta sozinho para o ponto de decolagem. Esse recurso é obrigatório nas missões da equipe e não deve ser desativado, porque evita que a aeronave caia na água ou sobre pessoas."
+  },
+  {
+    "id": "d15",
+    "titulo": "Como soltar a boia perto da vítima",
+    "texto": "Para soltar a boia, o drone desce até cerca de 3 metros acima da água e se posiciona a favor da corrente, um pouco antes da vítima, para que a boia chegue até ela sem atingi-la. O operador avisa a vítima pelo alto-falante antes da soltura. Depois disso o drone permanece pairando para orientar a equipe de solo."
+  },
+  {
+    "id": "d16",
+    "titulo": "O que fazer quando a vítima é localizada",
+    "texto": "Ao localizar a vítima, o operador registra a posição no mapa, informa imediatamente a coordenação da operação e mantém o drone pairando sobre o local enquanto houver bateria. A câmera continua transmitindo para que a equipe de barco ou de solo saiba o melhor acesso."
+  },
+  {
+    "id": "d17",
+    "titulo": "O drone não transporta pessoas",
+    "texto": "O drone da equipe não transporta pessoas nem animais. Sua carga útil é limitada à boia de salvamento, a um rádio ou a um pequeno kit de primeiros socorros. A retirada da vítima é sempre feita pela equipe de barco ou de solo, guiada pelas imagens do drone."
+  },
+  {
+    "id": "d18",
+    "titulo": "Câmera térmica e busca noturna",
+    "texto": "À noite ou com neblina, o operador usa a câmera térmica, que mostra o calor do corpo da vítima como uma mancha clara contra a água fria. A câmera térmica não enxerga através de telhados nem de água profunda. Em buscas noturnas o drone voa mais devagar e mais baixo para não perder detalhes."
+  },
+  {
+    "id": "d19",
+    "titulo": "Quando acionar a coordenação e os bombeiros",
+    "texto": "Situações com risco imediato à vida, como alguém se afogando ou preso na correnteza, devem ser comunicadas na hora à coordenação da operação e ao Corpo de Bombeiros pelo telefone 193. O assistente de suporte não coordena resgates em tempo real; ele responde dúvidas da equipe sobre o sistema e os procedimentos."
+  },
+  {
+    "id": "d20",
+    "titulo": "Autorização para voar",
+    "texto": "Toda missão precisa estar autorizada pela coordenação e seguir as regras dos órgãos que regulam o espaço aéreo e o uso de drones no Brasil. O assistente não emite autorizações de voo nem libera voo fora da área combinada. Dúvidas sobre autorização são encaminhadas ao responsável pela operação."
+  },
+  {
+    "id": "d21",
+    "titulo": "Privacidade das vítimas e das imagens",
+    "texto": "Imagens e dados das vítimas são usados apenas pela equipe durante a operação e não são publicados nem compartilhados. A base de conhecimento do assistente não guarda nomes, telefones, endereços ou documentos de pessoas resgatadas, por isso ele não informa dados pessoais."
+  },
+  {
+    "id": "d22",
+    "titulo": "Pouso de emergência",
+    "texto": "Se o drone apresentar falha de motor, bateria crítica ou alerta de superaquecimento, o operador faz um pouso de emergência na área seca mais próxima, de preferência asfalto, longe de pessoas e de fios elétricos. Pousar na água deve ser a última opção, porque o equipamento não é à prova d'água."
+  },
+  {
+    "id": "d23",
+    "titulo": "Mapa desatualizado e replanejamento da rota",
+    "texto": "No planejador o ambiente é estático, mas em uma enchente real a água sobe e novas áreas ficam bloqueadas. Quando o operador percebe que uma célula do caminho mudou, ele atualiza o mapa e executa a busca novamente a partir da posição atual do drone. A rota antiga não deve ser seguida sem esse replanejamento."
+  },
+  {
+    "id": "d24",
+    "titulo": "Classificação do ambiente do planejador",
+    "texto": "O ambiente do planejador é completamente observável, determinístico, sequencial, estático, discreto, de agente único e conhecido: o drone conhece o mapa e os custos e cada movimento tem resultado previsível. A medida de desempenho é encontrar a vítima com o menor custo de percurso evitando áreas bloqueadas."
+  },
+  {
+    "id": "d25",
+    "titulo": "Manutenção depois da missão",
+    "texto": "Depois de cada missão em área alagada, a equipe seca o drone, remove lama das hélices e dos motores, confere se entrou água no compartimento da bateria e registra no diário de voo o tempo de voo e qualquer alerta. Um drone que caiu na água fica fora de operação até ser revisado."
+  }
+]

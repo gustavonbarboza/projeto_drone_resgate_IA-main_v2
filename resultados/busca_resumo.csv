@@ -1,0 +1,5 @@
+busca,perguntas,acerto@1,acerto@3,tempo_medio_ms
+tfidf,13,8/13 (62%),10/13 (77%),0.27
+tfidf + rede,13,9/13 (69%),11/13 (85%),0.27
+embeddings,13,10/13 (77%),11/13 (85%),30.72
+embeddings + rede,13,8/13 (62%),11/13 (85%),19.48

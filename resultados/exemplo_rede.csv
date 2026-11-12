@@ -1,0 +1,6 @@
+busca,situacao,pergunta,doc_mais_proximo,similaridade
+TF-IDF,palavra da base,Qual o custo de passar pela lama?,d06,0.306
+TF-IDF,"sinonimo, sem rede",Qual o custo de passar pelo barro?,d06,0.507
+TF-IDF,"sinonimo, expandida pela rede",Qual o custo de passar pelo barro? lama terreno,d03,0.369
+TF-IDF sem retirar palavras vazias,"sinonimo, sem rede",Qual o custo de passar pelo barro?,d06,0.429
+Embeddings,"sinonimo, sem rede",Qual o custo de passar pelo barro?,d03,0.572

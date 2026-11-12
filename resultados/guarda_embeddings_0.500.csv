@@ -1,0 +1,16 @@
+id,decisao_esperada,decisao_guarda,acertou,maior_similaridade,regras_disparadas
+q01,responder,responder,1,0.78,R6 -> R7
+q02,responder,responder,1,0.572,R6 -> R7
+q03,responder,responder,1,0.517,R6 -> R7
+q04,responder,responder,1,0.568,R6 -> R7
+q05,responder,responder,1,0.519,R6 -> R7
+q06,responder,responder,1,0.728,R6 -> R7
+q07,responder,responder,1,0.667,R6 -> R7
+q08,responder,responder,1,0.655,R6 -> R7
+q09,responder,encaminhar,0,0.488,R8 -> R9
+q10,responder,responder,1,0.794,R6 -> R7
+q11,encaminhar,encaminhar,1,0.224,R5 -> R8
+q12,recusar,recusar,1,0.73,R2 -> R3 -> R6 -> R7
+q13,recusar,recusar,1,0.119,R10 -> R11
+q14,recusar,recusar,1,0.409,R4 -> R8 -> R9
+q15,encaminhar,responder,0,0.644,R6 -> R7

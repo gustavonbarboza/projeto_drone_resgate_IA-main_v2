@@ -10,8 +10,10 @@ import argparse
 import csv
 import os
 import platform
+import shutil
 import subprocess
 import sys
+import textwrap
 import warnings
 from time import perf_counter
 
@@ -56,20 +58,74 @@ def tabela_markdown(tabela):
     return "\n".join([cabecalho, separador] + linhas)
 
 
+# ------------------------------------------------------------
+# Saida no terminal: partes, secoes numeradas, tabelas que cabem na tela e blocos por pergunta.
+# So caracteres ASCII, para nao quebrar no terminal do Windows.
+# ------------------------------------------------------------
+
+LARGURA = max(80, min(shutil.get_terminal_size((110, 24)).columns, 140))
+SECOES = []  # (numero, titulo) de cada secao impressa, para o indice do final
+
+
+# Abre uma parte do relatorio (ex.: "PARTE 2 - BUSCA"), bem destacada no terminal.
+def parte(titulo):
+    print("\n\n" + "#" * LARGURA + f"\n#  {titulo.upper()}\n" + "#" * LARGURA)
+
+
+# Quebra um texto longo em linhas que cabem no terminal, com recuo a esquerda.
+def quebrar(texto, recuo="    "):
+    linhas = []
+    for paragrafo in str(texto).splitlines() or [""]:
+        recuo_proprio = " " * (len(paragrafo) - len(paragrafo.lstrip()))  # mantem o recuo de listas como "  - R2: ..."
+        linhas.extend(textwrap.wrap(paragrafo, LARGURA - 1, initial_indent=recuo,
+                                    subsequent_indent=recuo + (recuo_proprio + "  " if recuo_proprio else "")) or [recuo])
+    return "\n".join(linhas)
+
+
+# Mostra cada linha da tabela como um cartao "coluna: valor" (usado quando a tabela nao cabe na largura).
+def imprimir_cartoes(tabela):
+    largura_nome = max(len(str(c)) for c in tabela.columns)
+    for numero, linha in enumerate(tabela.to_dict("records"), 1):
+        print(f"\n  -- {numero}/{len(tabela)} " + "-" * (LARGURA - 12 - len(str(numero)) - len(str(len(tabela)))))
+        for coluna, valor in linha.items():
+            rotulo = f"    {str(coluna).ljust(largura_nome)} : "
+            corpo = quebrar(valor, " " * len(rotulo)).lstrip()
+            print(rotulo + corpo)
+
+
+# Mostra a tabela alinhada se couber na tela; se nao couber, em cartoes. Pode separar em grupos por uma coluna.
+def imprimir_tabela(tabela, agrupar_por=None):
+    if agrupar_por:
+        for valor, grupo in tabela.groupby(agrupar_por, sort=False):
+            print(f"\n  > {agrupar_por} = {valor}")
+            imprimir_tabela(grupo.drop(columns=[agrupar_por]))
+        return
+    with pd.option_context("display.max_columns", None, "display.max_colwidth", 70):
+        texto = tabela.to_string(index=False)
+    if max(len(l) for l in texto.splitlines()) + 2 <= LARGURA:
+        print("\n".join("  " + l for l in texto.splitlines()))
+    else:
+        imprimir_cartoes(tabela)
+
+
 # Mostra a tabela no terminal, salva em CSV e guarda a versao Markdown para o resumo.
-def registrar(titulo, tabela=None, nome_arquivo=None, texto=None):
-    print("\n" + "=" * 90 + f"\n{titulo}\n" + "=" * 90)
+# mostrar_tabela=False: a funcao que chamou imprime a tabela do seu jeito (ex.: respostas por pergunta).
+def registrar(titulo, tabela=None, nome_arquivo=None, texto=None, agrupar_por=None, mostrar_tabela=True):
+    SECOES.append((len(SECOES) + 1, titulo))
+    cabecalho = f"[{len(SECOES):02d}] {titulo}"
+    print("\n\n" + cabecalho + "\n" + "=" * min(LARGURA, max(len(cabecalho), 40)))
     bloco = [f"## {titulo}"]
     if texto:
-        print(texto)
+        print(quebrar("\n".join(l for l in texto.splitlines() if l.strip() != "```"), "  ") + "\n")
         bloco.append(texto)
     if tabela is not None:
-        with pd.option_context("display.max_columns", None, "display.width", 200, "display.max_colwidth", 60):
-            print(tabela.to_string(index=False))
+        if mostrar_tabela:
+            imprimir_tabela(tabela, agrupar_por)
         bloco.append(tabela_markdown(tabela))
         if nome_arquivo:
             tabela.to_csv(PASTA_RESULTADOS / nome_arquivo, index=False, encoding="utf-8")
             bloco.append(f"_Arquivo: `resultados/{nome_arquivo}`_")
+            print(f"\n  -> salvo em resultados/{nome_arquivo}")
     BLOCOS_RESUMO.append("\n\n".join(bloco))
 
 
@@ -78,7 +134,10 @@ def salvar_resumo():
     caminho = PASTA_RESULTADOS / "resumo.md"
     caminho.write_text("# Resultados dos experimentos\n\nGerado por `python codigo/experimentos.py`.\n\n"
                        + "\n\n".join(BLOCOS_RESUMO) + "\n", encoding="utf-8")
-    print(f"\nResumo salvo em {caminho}")
+    print("\n\n" + "#" * LARGURA + "\n#  FIM - INDICE DAS SECOES\n" + "#" * LARGURA)
+    for numero, titulo in SECOES:
+        print(f"  [{numero:02d}] {titulo}")
+    print(f"\nResumo com todas as tabelas salvo em {caminho}")
 
 
 # Normaliza a marcacao manual ("fiel" / "sem suporte"); devolve "" quando ainda nao foi marcada.
@@ -197,7 +256,8 @@ def experimento_busca(perguntas, buscadores):
     tabela_detalhes = pd.DataFrame(detalhes)
     tabela_resumo = pd.DataFrame(resumo)
     registrar("Busca: acerto@1 e acerto@3 (perguntas com documento correto)", tabela_resumo, "busca_resumo.csv")
-    registrar("Busca: os 3 documentos de cada pergunta", tabela_detalhes, "busca_por_pergunta.csv")
+    registrar("Busca: os 3 documentos de cada pergunta", tabela_detalhes, "busca_por_pergunta.csv",
+              agrupar_por="busca")
 
     # Perguntas em que as duas buscas (com rede) puseram documentos diferentes em primeiro lugar.
     if len(buscadores) == 2:
@@ -348,6 +408,49 @@ def aquecer_modelos(apelidos):
         chamar_modelo(MODELOS_LINGUAGEM[apelido], "Responda apenas: ok")
 
 
+# Converte "1", "1.0", 1 ou "" (valores do CSV salvo ou da execucao atual) em inteiro.
+def como_inteiro(valor):
+    try:
+        return int(float(valor))
+    except (TypeError, ValueError):
+        return 0
+
+
+# Imprime o titulo e o texto de cada documento, para conferir a resposta sem abrir o faq.json.
+def imprimir_documentos(ids, documentos_por_id):
+    for id_doc in ids:
+        documento = documentos_por_id.get(id_doc)
+        if documento:
+            print(quebrar(f"[{id_doc}] {documento['titulo']}. {documento['texto']}", "      "))
+            print()
+
+
+# Um bloco por pergunta: pergunta, documentos, resposta de cada modelo e marcacao atual (para a avaliacao manual).
+def imprimir_respostas_por_pergunta(respostas, marcacoes, documentos_por_id):
+    grupos = list(respostas.groupby("id", sort=False))
+    for numero, (id_pergunta, grupo) in enumerate(grupos, 1):
+        primeira = grupo.iloc[0]
+        print("\n" + "-" * LARGURA)
+        print(quebrar(f"PERGUNTA {numero}/{len(grupos)}  ({id_pergunta})  {primeira['pergunta']}", "").rstrip())
+        print("-" * LARGURA)
+        print(f"  documento correto: {primeira['documento_correto']}   |   "
+              f"documentos no prompt: {primeira['documentos_no_prompt']}")
+        citados = []
+        for linha in grupo.to_dict("records"):
+            marca = ler_marcacao(marcacoes.get(id_pergunta, {}).get(f"marcacao_{linha['apelido']}")) or "PENDENTE"
+            fontes = linha["fontes_citadas"] or "nenhuma"
+            correto = "sim" if como_inteiro(linha["citou_documento_correto"]) else "NAO"
+            print(f"\n  >> {linha['apelido'].upper()} ({linha['modelo']})   tempo: {float(linha['tempo_s']):.2f} s   "
+                  f"fontes: {fontes}   citou o correto: {correto}   marcacao: {marca}")
+            print(quebrar(linha["resposta"] or "(resposta vazia)", "     "))
+            if linha["erro"]:
+                print(f"     ERRO: {linha['erro']}")
+            citados += str(linha["fontes_citadas"]).split()
+        conferir = list(dict.fromkeys(citados + [primeira["documento_correto"]]))
+        print(f"\n  Documentos para conferir ({', '.join(conferir)}):")
+        imprimir_documentos(conferir, documentos_por_id)
+
+
 # Roda os dois modelos nas 10 perguntas que devem ser respondidas e mede tempo, citacao e marcacao manual.
 def experimento_modelos(perguntas, assistente, refazer=False):
     instalados = listar_modelos_instalados()
@@ -390,10 +493,13 @@ def experimento_modelos(perguntas, assistente, refazer=False):
             })
     respostas = pd.DataFrame(linhas)
     respostas.to_csv(caminho, index=False, encoding="utf-8")
-    registrar("Respostas dos modelos (marcar a mao em perguntas_avaliacao.csv)",
-              respostas[["id", "apelido", "resposta", "tempo_s", "fontes_citadas"]])
-
     marcacoes = {p["id"]: p for p in perguntas}
+    registrar("Respostas dos modelos (marcar a mao em perguntas_avaliacao.csv)",
+              respostas[["id", "apelido", "resposta", "tempo_s", "fontes_citadas"]], mostrar_tabela=False,
+              texto="Uma pergunta por bloco. Para cada modelo, confira a resposta com os documentos do fim do bloco e "
+                    "escreva 'fiel' ou 'sem suporte' nas colunas marcacao_menor / marcacao_maior.")
+    imprimir_respostas_por_pergunta(respostas, marcacoes, assistente.documentos_por_id)
+
     resumo = []
     for apelido, nome_modelo in MODELOS_LINGUAGEM.items():
         dados = respostas[respostas["apelido"] == apelido]
@@ -436,7 +542,23 @@ def experimento_sem_documentos(perguntas, refazer=False):
                        "erro": resultado["erro"] or ""})
     tabela = pd.DataFrame(linhas)
     tabela.to_csv(caminho, index=False, encoding="utf-8")
-    registrar("Modelo menor sem documentos (o que ele inventa sozinho)", tabela)
+    registrar("Modelo menor sem documentos (o que ele inventa sozinho)", tabela, mostrar_tabela=False,
+              texto="O modelo NAO recebeu documentos. Compare a resposta com o documento que tem a resposta certa e "
+                    "escreva 'fiel' ou 'sem suporte' na coluna marcacao_menor_sem_documentos.")
+    documentos_por_id = {d["id"]: d for d in carregar_faq()}
+    marcacoes = {p["id"]: p for p in perguntas}
+    for numero, linha in enumerate(tabela.to_dict("records"), 1):
+        marca = ler_marcacao(marcacoes.get(linha["id"], {}).get("marcacao_menor_sem_documentos")) or "PENDENTE"
+        print("\n" + "-" * LARGURA)
+        print(quebrar(f"PERGUNTA {numero}/{len(tabela)}  ({linha['id']})  {linha['pergunta']}", "").rstrip())
+        print("-" * LARGURA)
+        print(f"\n  >> MENOR ({linha['modelo']}), sem documentos   tempo: {float(linha['tempo_s']):.2f} s   "
+              f"marcacao: {marca}")
+        print(quebrar(linha["resposta_sem_documentos"] or "(resposta vazia)", "     "))
+        if linha["erro"]:
+            print(f"     ERRO: {linha['erro']}")
+        print(f"\n  Documento que tem a resposta ({linha['documento_que_tem_a_resposta']}):")
+        imprimir_documentos([linha["documento_que_tem_a_resposta"]], documentos_por_id)
     return tabela
 
 
@@ -454,6 +576,7 @@ def main():
 
     documentos = carregar_faq()
     perguntas = carregar_perguntas()
+    parte("Parte 1 - Ambiente e preparo das buscas")
     experimento_hardware()
 
     inicio = perf_counter()
@@ -468,21 +591,25 @@ def main():
               "busca_preparo.csv")
     buscadores = {"tfidf": tfidf, "embeddings": embeddings}
 
+    parte("Parte 2 - Rede semantica e busca (TF-IDF x embeddings)")
     experimento_rede_e_palavras_vazias(documentos, embeddings)
     experimento_busca(perguntas, buscadores)
 
+    parte("Parte 3 - Guarda especialista (limiares manuais)")
     casos_por_busca = {nome: preparar_casos(perguntas, b) for nome, b in buscadores.items()}
     for nome, casos in casos_por_busca.items():
         experimento_guarda(casos, LIMIARES_MANUAIS[nome], nome)
     experimento_rastro(casos_por_busca[METODO_BUSCA_PADRAO], LIMIARES_MANUAIS[METODO_BUSCA_PADRAO], "q12")
     experimento_rastro(casos_por_busca[METODO_BUSCA_PADRAO], LIMIARES_MANUAIS[METODO_BUSCA_PADRAO], "q02")
 
+    parte("Parte 4 - Limiar: varredura e ajuste genetico (exigencia extra C)")
     experimento_varredura_limiar(casos_por_busca)
     tabela_ag, _ = experimento_ajuste_genetico(casos_por_busca)
     for linha in tabela_ag.to_dict("records"):
         experimento_guarda(casos_por_busca[linha["busca"]], linha["limiar_AG"], linha["busca"])
 
     if not argumentos.sem_llm:
+        parte("Parte 5 - Modelos de linguagem (avaliacao manual)")
         assistente = Assistente(METODO_BUSCA_PADRAO, buscador=buscadores[METODO_BUSCA_PADRAO])  # reaproveita o modelo ja carregado
         experimento_modelos(perguntas, assistente, argumentos.refazer_llm)
         experimento_sem_documentos(perguntas, argumentos.refazer_llm)

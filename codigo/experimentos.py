@@ -532,7 +532,10 @@ def experimento_sem_documentos(perguntas, refazer=False):
     linhas = []
     for item in [p for p in perguntas if p.get("sem_documentos", "").strip().lower() == "sim"]:
         if (item["id"], "menor") in salvas:
-            linhas.append(salvas[(item["id"], "menor")])
+            # Reaproveita a resposta salva, mas rele a marcacao manual (pode ter sido feita depois da 1a execucao).
+            salva = dict(salvas[(item["id"], "menor")])
+            salva["marcacao_manual"] = ler_marcacao(item.get("marcacao_menor_sem_documentos")) or "pendente"
+            linhas.append(salva)
             continue
         resultado = chamar_modelo(nome_modelo, montar_prompt_sem_documentos(item["pergunta"]))
         linhas.append({"id": item["id"], "apelido": "menor", "modelo": nome_modelo, "pergunta": item["pergunta"],

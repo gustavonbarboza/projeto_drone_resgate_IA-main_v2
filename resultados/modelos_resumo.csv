@@ -1,0 +1,3 @@
+papel,modelo,parametros,quantizacao,temperatura,respostas,tempo_medio_s,citou_fonte,citou_doc_correto,fieis_(marcacao_manual),sem_suporte_(marcacao_manual),erros
+menor,qwen2.5:1.5b,1.5B,Q4_K_M,0.0,10,4.12,2/10,1/10,8/10,2/10,0
+maior,llama3.2:3b,3.2B,Q4_K_M,0.0,10,5.41,4/10,4/10,7/10,3/10,0

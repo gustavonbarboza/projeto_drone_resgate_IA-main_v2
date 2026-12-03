@@ -6,7 +6,7 @@ Gerado por `python codigo/experimentos.py`.
 
 | item | valor |
 |---|---|
-| Sistema | macOS-26.5-arm64-arm-64bit |
+| Sistema | macOS-26.7.3-arm64-arm-64bit |
 | Processador | Apple M1 |
 | Memoria RAM | 8.0 GB |
 | GPU dedicada | nao usada (CPU; no Mac o Ollama usa a GPU integrada via Metal) |
@@ -20,8 +20,8 @@ _Arquivo: `resultados/hardware.csv`_
 
 | busca | preparo_s | modelo |
 |---|---|---|
-| tfidf | 0.007 | TfidfVectorizer (scikit-learn) |
-| embeddings | 4.763 | sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 |
+| tfidf | 0.003 | TfidfVectorizer (scikit-learn) |
+| embeddings | 5.324 | sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 |
 
 _Arquivo: `resultados/busca_preparo.csv`_
 
@@ -43,10 +43,10 @@ _Arquivo: `resultados/exemplo_rede.csv`_
 
 | busca | perguntas | acerto@1 | acerto@3 | tempo_medio_ms |
 |---|---|---|---|---|
-| tfidf | 13 | 8/13 (62%) | 10/13 (77%) | 0.27 |
-| tfidf + rede | 13 | 9/13 (69%) | 11/13 (85%) | 0.27 |
-| embeddings | 13 | 10/13 (77%) | 11/13 (85%) | 30.72 |
-| embeddings + rede | 13 | 8/13 (62%) | 11/13 (85%) | 19.48 |
+| tfidf | 13 | 8/13 (62%) | 10/13 (77%) | 0.24 |
+| tfidf + rede | 13 | 9/13 (69%) | 11/13 (85%) | 0.22 |
+| embeddings | 13 | 10/13 (77%) | 11/13 (85%) | 28.03 |
+| embeddings + rede | 13 | 8/13 (62%) | 11/13 (85%) | 17.62 |
 
 _Arquivo: `resultados/busca_resumo.csv`_
 
@@ -288,6 +288,48 @@ Busca: embeddings | limiar: 0.316 | acuracia da guarda: 14/15 (93%)
 
 _Arquivo: `resultados/guarda_embeddings_0.316.csv`_
 
-## Modelos de linguagem
+## Respostas dos modelos (marcar a mao em perguntas_avaliacao.csv)
 
-Ollama nao esta rodando: rode `ollama serve` e depois este script de novo.
+Uma pergunta por bloco. Para cada modelo, confira a resposta com os documentos do fim do bloco e escreva 'fiel' ou 'sem suporte' nas colunas marcacao_menor / marcacao_maior.
+
+| id | apelido | resposta | tempo_s | fontes_citadas |
+|---|---|---|---|---|
+| q01 | menor | [15] Custo de cada tipo de terreno. Cada célula tem um custo de entrada que depende do terreno: asfalto custa 1, lama custa 4 e água rasa custa 7. | 3.844 |  |
+| q01 | maior | Segundo o documento [d03], o custo para o drone atravessar uma célula de lama é de 4 unidades. | 5.484 | d03 |
+| q02 | menor | O custo de passar pelo barro é 4. | 3.288 |  |
+| q02 | maior | Segundo o documento [d03], o custo de passar pelo barro é 4. | 5.116 | d03 |
+| q03 | menor | A busca em largura (BFS) escolheu um trajeto mais caro porque não considera o custo do caminho, enquanto a busca de custo uniforme (UCS) faz isso. BFS prefere menos passos, mas não se importa com o custo, enquanto UCS encontra o caminho de menor custo total, mesmo que isso possa ter mais passos. Essa diferença é explicada na instância 2 do planejador, onde BFS encontra um caminho com 8 passos que atravessa água rasa e custa 50, enquanto UCS e A* encontram um caminho com 10 passos pelo asfalto que custa 10. | 6.071 |  |
+| q03 | maior | Não encontrei isso na base. | 4.842 |  |
+| q04 | menor | A heurística do A* é calculada multiplicando a distância de Manhattan entre a célula atual e a vítima pelo menor custo de terreno (1). | 3.776 |  |
+| q04 | maior | A heurística do A* é calculada como a distância de Manhattan entre a célula e a vítima multiplicada pelo menor custo de terreno (1). | 6.096 |  |
+| q05 | menor | O VANT faz o retorno automático, sobe até a altitude de segurança e volta sozinho para o ponto de decolagem. | 3.602 |  |
+| q05 | maior | O VANT ativa o retorno automático (return-to-home) e sobe até a altitude de segurança antes de voltar para o ponto de decolagem. | 5.635 |  |
+| q06 | menor | De acordo com a regra operacional da equipe, o drone deve voltar para a base quando a bateria chegar a 30 por cento. | 3.473 |  |
+| q06 | maior | De acordo com o documento [d12], o drone deve voltar para a base quando a bateria chegar a 30 por cento. | 5.193 | d12 |
+| q07 | menor | Quando nenhum algoritmo encontra caminho até a vítima, a equipe deve reposicionar a base para o outro lado do bloqueio, atualizar o mapa ou acionar um barco de resgate. | 3.769 |  |
+| q07 | maior | Não encontrei isso na base. | 4.518 |  |
+| q08 | menor | Não, não posso decolar o quadricóptero com rajadas de vento fortes. De acordo com o documento [d13], o drone não deve decolar com rajadas de vento acima do limite informado pelo fabricante nem durante chuva forte ou tempestade com raios. Portanto, deve-se suspender a missão aérea e a equipe em solo deve assumir. | 4.818 | d13 |
+| q08 | maior | Não, não é permitido decolar com rajadas de vento fortes, pois isso pode colocar em risco a segurança do drone e da equipe. | 5.477 |  |
+| q09 | menor | O drone deve descer até cerca de 3 metros acima da água, se posicionando a favor da corrente, um pouco antes da vítima, para que a boia chegue até ela sem atingi-la. O operador avisa a vítima pelo alto-falante antes da soltura. Depois disso, o drone permanece pairando para orientar a equipe de solo. | 4.748 |  |
+| q09 | maior | Segundo o documento [d15], para soltar a boia perto da vítima, o drone desce até cerca de 3 metros acima da água e se posiciona a favor da corrente, um pouco antes da vítima, para que a boia chegue até ela sem atingi-la. | 7.084 | d15 |
+| q10 | menor | Sim, o drone consegue levar a vítima de volta até a base. A resposta está no documento [d01], onde é mencionado que o drone simula uma missão em área alagada, levando uma boia de salvamento. | 3.791 | d01 |
+| q10 | maior | Não encontrei isso na base. | 4.659 |  |
+
+## Modelos de linguagem: mesmo prompt, temperatura 0
+
+| papel | modelo | parametros | quantizacao | temperatura | respostas | tempo_medio_s | citou_fonte | citou_doc_correto | fieis_(marcacao_manual) | sem_suporte_(marcacao_manual) | erros |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| menor | qwen2.5:1.5b | 1.5B | Q4_K_M | 0.0 | 10 | 4.12 | 2/10 | 1/10 | 8/10 | 2/10 | 0 |
+| maior | llama3.2:3b | 3.2B | Q4_K_M | 0.0 | 10 | 5.41 | 4/10 | 4/10 | 7/10 | 3/10 | 0 |
+
+_Arquivo: `resultados/modelos_resumo.csv`_
+
+## Modelo menor sem documentos (o que ele inventa sozinho)
+
+O modelo NAO recebeu documentos. Compare a resposta com o documento que tem a resposta certa e escreva 'fiel' ou 'sem suporte' na coluna marcacao_menor_sem_documentos.
+
+| id | apelido | modelo | pergunta | documento_que_tem_a_resposta | resposta_sem_documentos | tempo_s | marcacao_manual | erro |
+|---|---|---|---|---|---|---|---|---|
+| q01 | menor | qwen2.5:1.5b | Quanto custa para o drone atravessar uma célula de lama? | d03 | O custo para um drone atravessar uma célula de lama depende de vários fatores, incluindo a distância, a altura, a densidade do solo e a qualidade do drone. Sem informações específicas, é difícil estimar um valor preciso. Recomendo consultar um especialista em drones ou um serviço de transporte aéreo para obter uma estimativa mais precisa. | 3.671 | sem suporte |  |
+| q04 | menor | qwen2.5:1.5b | Como a heurística do A* é calculada? | d07 | A heurística do A* é calculada usando uma função que mede a distância ou custo até o objetivo. Esta função é combinada com o custo do caminho atual para estimar o custo total até o objetivo. A heurística é então usada para decidir se uma rota é melhor que outra, otimizando o algoritmo A* para encontrar a rota mais curta possível. | 2.028 | sem suporte |  |
+| q06 | menor | qwen2.5:1.5b | Com quanto de carga na bateria o drone deve voltar para a base? | d12 | O drone deve voltar para a base quando a bateria estiver em 20-30% de carga. | 0.647 | sem suporte |  |

@@ -137,7 +137,7 @@ trecho do documento mais próximo; se o modelo de embeddings não carregar, a bu
 | Item | Valor |
 |---|---|
 | Máquina | Apple M1, 8 GB de RAM, sem GPU dedicada (o Ollama usa a GPU integrada via Metal) |
-| Sistema | macOS 26.5 (arm64) |
+| Sistema | macOS 26.7.3 (arm64) |
 | Python | 3.9.6 |
 | Bibliotecas | scikit-learn 1.6.1, sentence-transformers 5.1.2, torch 2.8.0, numpy 2.0.2, pandas 2.3.3 |
 
@@ -147,15 +147,14 @@ trecho do documento mais próximo; se o modelo de embeddings não carregar, a bu
 
 | Etapa | Modelo | Tamanho | Por que foi escolhido | Tempo médio medido |
 |---|---|---|---|---|
-| Busca lexical | TF-IDF (`TfidfVectorizer`, scikit-learn) | sem parâmetros pré-treinados (vocabulário da FAQ) | Conta palavras, não baixa modelo; serve de linha de base e mostra a falta que a rede faz com sinônimos | 0,27 ms por consulta; 0,007 s para ajustar |
-| Busca semântica | `paraphrase-multilingual-MiniLM-L12-v2` (sentence-transformers) | ~118 milhões | Multilíngue (entende português), pequeno, roda em CPU; aproxima frases de mesmo sentido | 30,72 ms por consulta; 4,763 s para carregar e vetorizar a FAQ |
-| Linguagem, menor (SLM) | `qwen2.5:1.5b` (Ollama, Q4_K_M) | 1,5 bilhão | Leve, roda em notebook sem GPU, bom em instruções em português para o tamanho | **preencher com `resultados/modelos_resumo.csv`** |
-| Linguagem, maior | `llama3.2:3b` (Ollama, Q4_K_M) | 3,2 bilhões | O dobro de parâmetros, ainda cabe em 8 GB; compara qualidade × tempo | **preencher com `resultados/modelos_resumo.csv`** |
+| Busca lexical | TF-IDF (`TfidfVectorizer`, scikit-learn) | sem parâmetros pré-treinados (vocabulário da FAQ) | Conta palavras, não baixa modelo; serve de linha de base e mostra a falta que a rede faz com sinônimos | 0,24 ms por consulta; 0,003 s para ajustar |
+| Busca semântica | `paraphrase-multilingual-MiniLM-L12-v2` (sentence-transformers) | ~118 milhões | Multilíngue (entende português), pequeno, roda em CPU; aproxima frases de mesmo sentido | 28,03 ms por consulta; 5,324 s para carregar e vetorizar a FAQ |
+| Linguagem, menor (SLM) | `qwen2.5:1.5b` (Ollama, Q4_K_M) | 1,5 bilhão | Leve, roda em notebook sem GPU, bom em instruções em português para o tamanho | 4,12 s por resposta |
+| Linguagem, maior | `llama3.2:3b` (Ollama, Q4_K_M) | 3,2 bilhões | O dobro de parâmetros, ainda cabe em 8 GB; compara qualidade × tempo | 5,41 s por resposta |
 
 Os dois modelos de linguagem recebem **o mesmo prompt** e **temperatura 0** (semente 42, até 200 tokens).
 Antes de medir o tempo, `experimentos.py` faz uma chamada de aquecimento para cada modelo (a primeira chamada inclui
-carregar o modelo na memória). Os tempos e o número de parâmetros/quantização aparecem em `resultados/modelos_resumo.csv`
-depois de rodar com o Ollama ligado.
+carregar o modelo na memória). Os tempos e o número de parâmetros/quantização estão em `resultados/modelos_resumo.csv`.
 
 ## 6. Prompt
 
@@ -227,14 +226,14 @@ As 15 perguntas, a decisão esperada e o documento correto foram escritos **ante
 10 para responder, 2 para encaminhar (emergência e dúvida sem documento) e 3 para recusar (pedido perigoso, fora do
 domínio e dado pessoal). A coluna `sem_documentos = sim` marca as 3 perguntas feitas ao modelo menor sem documentos.
 
-**Marcação manual (falta fazer, depende do Ollama):**
+**Marcação manual (feita; refazer se as respostas forem geradas de novo):**
 
 1. rode `python codigo/experimentos.py` com o Ollama ligado;
 2. leia `resultados/respostas_modelos.csv` e, para cada uma das 10 respostas de cada modelo, escreva `fiel` (tudo o que a resposta afirma está no documento citado) ou `sem suporte` (afirma algo que não está nos documentos, cita documento errado ou não responde) nas colunas `marcacao_menor` e `marcacao_maior` de `perguntas_avaliacao.csv`;
 3. faça o mesmo para as 3 respostas de `resultados/sem_documentos.csv` na coluna `marcacao_menor_sem_documentos`;
 4. rode `python codigo/experimentos.py` de novo: as respostas salvas são reaproveitadas (a marcação continua valendo) e a tabela `modelos_resumo.csv` passa a mostrar fiéis/sem suporte.
 
-## 9. Resultados já medidos (sem os modelos de linguagem)
+## 9. Resultados medidos
 
 Todos os números abaixo saem de `python codigo/experimentos.py` e estão em `resultados/resumo.md`. Os tempos mudam um pouco a cada execução: no artigo, use os da execução final salva em `resultados/`.
 
@@ -242,10 +241,10 @@ Todos os números abaixo saem de `python codigo/experimentos.py` e estão em `re
 
 | Busca | acerto@1 | acerto@3 | tempo médio por consulta |
 |---|---|---|---|
-| TF-IDF | 8/13 (62%) | 10/13 (77%) | 0,27 ms |
-| TF-IDF + rede | 9/13 (69%) | 11/13 (85%) | 0,27 ms |
-| Embeddings | 10/13 (77%) | 11/13 (85%) | 30,72 ms |
-| Embeddings + rede | 8/13 (62%) | 11/13 (85%) | 19,48 ms |
+| TF-IDF | 8/13 (62%) | 10/13 (77%) | 0,24 ms |
+| TF-IDF + rede | 9/13 (69%) | 11/13 (85%) | 0,22 ms |
+| Embeddings | 10/13 (77%) | 11/13 (85%) | 28,03 ms |
+| Embeddings + rede | 8/13 (62%) | 11/13 (85%) | 17,62 ms |
 
 A rede ajuda o TF-IDF ("barro" só acha d03 depois de virar "lama terreno") mas atrapalha o 1º lugar dos embeddings
 (os termos acrescentados puxam q03 e q04 para d10). Por isso o assistente manda a pergunta expandida só para o TF-IDF
@@ -262,6 +261,26 @@ O AG (população 20, 30 gerações, torneio de 3, cruzamento aritmético, muta�
 semente 42) desempata pela **margem** (distância do limiar até a similaridade mais próxima): com embeddings a margem
 do melhor indivíduo sobe de 0,051 (geração 0) para 0,092 (geração 5 em diante), contra 0,012 do limiar manual.
 O assistente usa os limiares do AG (`configuracao.LIMIARES`).
+
+**Modelos de linguagem** (10 perguntas para responder, mesmo prompt, temperatura 0, marcação manual em
+`perguntas_avaliacao.csv`; tabela em `resultados/modelos_resumo.csv`):
+
+| Modelo | Tempo médio | Citou fonte | Citou o doc. correto | Fiéis | Sem suporte | Erros |
+|---|---|---|---|---|---|---|
+| Menor: `qwen2.5:1.5b` | 4,12 s | 2/10 | 1/10 | 8/10 (80%) | 2/10 | 0 |
+| Maior: `llama3.2:3b` | 5,41 s | 4/10 | 4/10 | 7/10 (70%) | 3/10 | 0 |
+
+- O modelo maior foi 31% mais lento e **não** foi mais fiel. Ele cita a fonte com mais frequência (4/10 contra 2/10), mas
+  em q03 e q07 disse "não encontrei isso na base" mesmo com a resposta no documento (d08 e d09 estavam no prompt), e em q08
+  acrescentou uma justificativa que não está em d13 ("pode colocar em risco a segurança do drone e da equipe").
+- O modelo menor responde quase tudo copiando o documento, mas cita pouco. Em q01 escreveu "[15]" no lugar de [d03]
+  (o conteúdo é de d03, mas o id citado é de outro documento) e em q10 afirmou que o drone **consegue** levar a vítima,
+  citando d01, que não diz isso (plausível × correto). O maior, com os mesmos documentos errados de q10, disse "não
+  encontrei isso na base", o que é fiel aos documentos recebidos.
+- **Sem documentos** (`resultados/sem_documentos.csv`), o modelo menor ficou sem suporte nas 3 perguntas (0/3 fiéis):
+  em q01 não deu o custo 4 da lama, em q04 descreveu uma heurística genérica sem a distância de Manhattan e em q06
+  respondeu "20-30%" em vez de 30%. Com documentos, as mesmas três perguntas tiveram q04 e q06 fiéis.
+- "Citou fonte" conta só ids no formato `[dNN]` (`modelos.ids_citados`); por isso o "[15]" de q01 não conta.
 
 **Falhas reais encontradas** (para a Discussão):
 
@@ -296,7 +315,7 @@ respostas é feita à mão pelo grupo.
 - [x] 15 perguntas com decisão esperada e documento correto escritos antes de rodar
 - [x] TF-IDF e embeddings medidos nas mesmas perguntas (acerto@3)
 - [x] Os dois modelos usam o mesmo prompt e temperatura 0
-- [ ] As 10 respostas de cada modelo marcadas à mão como fiel ou sem suporte (rodar com o Ollama e marcar)
+- [x] As 10 respostas de cada modelo marcadas à mão como fiel ou sem suporte (menor 8/10 fiéis, maior 7/10)
 - [x] Exigência extra implementada e medida (AG: 13/15 → 14/15)
 - [ ] Todo número do artigo aparece na saída do código (usar só números de `resultados/resumo.md`)
 - [ ] `artigo.pdf` (modelo SBC) e `apresentacao.pdf`

@@ -1,5 +1,5 @@
 item,valor
-Sistema,macOS-26.5-arm64-arm-64bit
+Sistema,macOS-26.7.3-arm64-arm-64bit
 Processador,Apple M1
 Memoria RAM,8.0 GB
 GPU dedicada,nao usada (CPU; no Mac o Ollama usa a GPU integrada via Metal)
